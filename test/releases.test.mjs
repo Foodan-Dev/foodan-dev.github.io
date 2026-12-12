@@ -31,6 +31,30 @@ test('accepts a CDN Android release without claiming an iOS version is available
   assert.equal(parsed.ios.installUrl, null)
 })
 
+test('keeps the public TestFlight version independent of Android in live and cached responses', async () => {
+  storage()
+  const manifest = fixture()
+  manifest.ios.installUrl = 'https://testflight.apple.com/join/ABC123'
+  manifest.ios.availableVersion = '0.9.9'
+  globalThis.fetch = async () => Response.json(manifest)
+  const result = await fetchManifest(new AbortController().signal)
+  assert.equal(result.android.version, '0.10.0')
+  assert.deepEqual(result.ios, manifest.ios)
+  assert.deepEqual(cachedManifest().ios, manifest.ios)
+  manifest.ios.availableVersion = null
+  assert.deepEqual((await fetchManifest(new AbortController().signal)).ios, manifest.ios)
+  assert.equal(cachedManifest().ios.availableVersion, null)
+})
+
+test('rejects invalid TestFlight versions and unofficial invitation links', () => {
+  const manifest = fixture()
+  manifest.ios.availableVersion = '1.0.3-beta'
+  assert.throws(() => parseManifest(manifest))
+  manifest.ios.availableVersion = '1.0.3'
+  manifest.ios.installUrl = 'https://testflight.apple.com.evil.example/join/ABC123'
+  assert.throws(() => parseManifest(manifest))
+})
+
 test('rejects external, credential-bearing and inconsistent download URLs', () => {
   for (const url of ['https://evil.example/app.apk', 'javascript:alert(1)', fixture().android.artifact.url.replace('https://', 'https://user@'), fixture().android.artifact.url.replace('/v0.10.0/', '/v0.9.0/')]) {
     const manifest = fixture()

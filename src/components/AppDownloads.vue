@@ -13,6 +13,7 @@ const releaseDate = computed(() => release.value
   ? new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai' }).format(new Date(release.value.android.publishedAt)) : '')
 let request: AbortController | undefined
 let lastAttempt = 0
+let refreshTimer: number | undefined
 
 async function loadRelease() {
   request?.abort()
@@ -33,20 +34,22 @@ async function loadRelease() {
   }
 }
 
-function refreshOnReturn() {
+function refreshIfVisible() {
   if (document.visibilityState === 'visible' && Date.now() - lastAttempt > 60_000) void loadRelease()
 }
 
 onMounted(() => {
   release.value = cachedManifest()
   void loadRelease()
-  document.addEventListener('visibilitychange', refreshOnReturn)
+  refreshTimer = window.setInterval(refreshIfVisible, 15 * 60_000)
+  document.addEventListener('visibilitychange', refreshIfVisible)
 })
 
 onBeforeUnmount(() => {
   request?.abort()
   request = undefined
-  document.removeEventListener('visibilitychange', refreshOnReturn)
+  window.clearInterval(refreshTimer)
+  document.removeEventListener('visibilitychange', refreshIfVisible)
 })
 </script>
 
@@ -71,7 +74,12 @@ onBeforeUnmount(() => {
       {{ release ? '暂时无法获取最新版本，当前显示上次获取的版本。' : '下载信息暂时不可用，请稍后重试。' }}
       <button v-if="release" class="download-retry" :disabled="loading" @click="loadRelease">重试</button>
     </p>
-    <p>iPhone 通过 TestFlight 参与测试。<RouterLink to="/docs">阅读使用文档</RouterLink></p>
+    <p>
+      <template v-if="release?.ios.installUrl && release.ios.availableVersion">iOS v{{ release.ios.availableVersion }} · TestFlight 公测</template>
+      <template v-else-if="release?.ios.installUrl">iPhone 通过 TestFlight 参与测试</template>
+      <template v-else>iOS 内测</template>
+      · <RouterLink to="/docs">阅读使用文档</RouterLink>
+    </p>
   </div>
   <details v-if="release?.android.variants?.length" class="download-variants">
     <summary>其他版本</summary>
