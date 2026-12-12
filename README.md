@@ -10,7 +10,7 @@ npm run build
 
 ## 下载信息
 
-首页在浏览器运行时读取 `https://dl.fdueat.com/channels/stable.json`，以 `cache: no-store`、不携带凭据的方式请求。此 JSON 由 App 仓库的发布 workflow 直接更新到腾讯云 COS，再通过 CDN 读取；本仓库不保存或生成当前版本清单，App 发版无需重新构建官网。
+首页在浏览器运行时读取 `https://dl.fdueat.com/channels/stable.json`，以 `cache: no-store`、不携带凭据的方式请求。Android 发布时由维护者用 App 仓库的发布脚本更新腾讯云 COS 上的清单，iOS 版本按 TestFlight 公开组状态单独同步。网页每 15 分钟在前台刷新一次，切回前台且距上次请求超过 1 分钟时也会刷新。本仓库不保存或生成当前版本清单，App 发版无需重新构建官网。
 
 Android 显示 APK 版本、大小和发布日期，下载地址必须属于 `https://dl.fdueat.com/releases/` 且匹配清单版本与构建 ID。清单结构未知或链接不合法时拒绝使用。加载失败时可展示最近 30 天内成功获取并重新校验过的版本，明确提示当前并非已确认的最新版本；首次获取失败提供重试按钮。
 
@@ -18,7 +18,7 @@ Android 显示 APK 版本、大小和发布日期，下载地址必须属于 `ht
 
 兼容策略：缺失 variants 不显示入口；空列表、部分列表、任一条目或整个 variants 字段格式错误时丢弃整组 variants，保留已通过校验的主下载及 iOS 信息，不修改输入对象。网络响应和缓存读取均使用此策略，缓存期限、请求及重试逻辑不变。
 
-iOS 继续使用 TestFlight。没有公开邀请链接时显示“申请 iOS 内测”，前往技术支持页。未来清单提供真实 `https://testflight.apple.com/join/...` 链接后，官网会自动显示安装入口。
+iOS 使用 TestFlight。有公开邀请链接时显示安装入口，且仅在 `ios.availableVersion` 有值时标注公测版本。此版本取自对应公开组中已开放外测且未过期的 iOS 构建，可能与 Android 版本不同。提交到 Apple 后等待审核的构建不会提前展示。没有邀请链接时显示“申请 iOS 内测”，前往技术支持页。
 
 站内导航的下载按钮跳转到首页下载区。公开下载不依赖私有 GitHub 仓库的访问权限。
 
